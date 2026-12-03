@@ -213,13 +213,15 @@ class PersistentDataset(Dataset[T_co]):
                                 pos=1, neg=1, num_samples=4, image_key='image', image_threshold=0),
         ToTensord(keys=['image', 'label'])]
 
-    Upon first use a filename based dataset will be processed by the transform for the
-    [LoadImaged, Orientationd, ScaleIntensityRanged] and the resulting tensor written to
-    the `cache_dir` before applying the remaining random dependant transforms
-    [RandCropByPosNegLabeld, ToTensord] elements for use in the analysis.
+    The cache boundary is the first `Randomizable` transform of the chain. On first use, a
+    filename based dataset is processed by the deterministic prefix,
+    [LoadImaged, Orientationd, ScaleIntensityRanged], and the resulting tensors are written to
+    `cache_dir`. The remaining random dependent transforms,
+    [RandCropByPosNegLabeld, ToTensord], are applied afterwards and are not cached.
 
-    Subsequent uses of a dataset directly read pre-processed results from `cache_dir`
-    followed by applying the random dependant parts of transform processing.
+    Subsequent uses read the pre-computed results from `cache_dir` and re-apply only the random
+    dependent part of the pipeline, which is why repeated epochs are cheaper than re-reading and
+    re-orienting the original files.
 
     During training call `set_data()` to update input data and recompute cache content.
 
